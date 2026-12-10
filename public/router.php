@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/config/database.php';
+
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 $file = __DIR__ . $path;
 
@@ -9,7 +11,7 @@ if ($path !== '/' && is_file($file)) {
 }
 
 if ($path === '/api/health') {
-    require dirname(__DIR__) . '/config/database.php';
+    $pdo = getPdo();
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'status' => 'ok',
