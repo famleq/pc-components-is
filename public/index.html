@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PC-Components IS — Підбір та продаж комплектуючих ПК</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="container topbar-inner">
+        <div class="brand">
+            <span class="brand-logo">PC</span>
+            <div>
+                <h1>PC-Components IS</h1>
+                <p class="brand-sub">Інформаційна система вибору та реалізації комплектуючих</p>
+            </div>
+        </div>
+        <nav class="nav-tabs" aria-label="Основна навігація">
+            <button class="tab-btn active" data-tab="catalog">Каталог</button>
+            <button class="tab-btn" data-tab="configurator">Конфігуратор ПК</button>
+            <button class="tab-btn" data-tab="cart">Кошик <span id="cart-badge" class="badge">0</span></button>
+            <button class="tab-btn" data-tab="manager">Кабінет менеджера</button>
+        </nav>
+    </div>
+</header>
+
+<main class="container main-content">
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- Вкладка 1: Каталог -->
+    <section id="tab-catalog" class="tab-panel active">
+        <div class="panel-header">
+            <h2>Каталог комплектуючих</h2>
+        </div>
+
+        <form id="catalog-filters" class="filter-bar">
+            <input type="text" name="search" placeholder="Пошук за моделлю, брендом або SKU...">
+            <select name="category" id="filter-category">
+                <option value="">Усі категорії</option>
+            </select>
+            <select name="socket">
+                <option value="">Будь-який сокет</option>
+                <option value="AM5">AM5</option>
+                <option value="LGA1700">LGA1700</option>
+            </select>
+            <select name="ram_type">
+                <option value="">Будь-яка ОЗП</option>
+                <option value="DDR5">DDR5</option>
+                <option value="DDR4">DDR4</option>
+            </select>
+            <input type="number" name="max_price" min="0" step="100" placeholder="Макс. ціна, грн">
+            <label class="checkbox-inline">
+                <input type="checkbox" name="in_stock" value="1"> Тільки в наявності
+            </label>
+            <button type="submit" class="btn btn-primary">Знайти</button>
+            <button type="button" id="reset-filters" class="btn btn-secondary">Скинути</button>
+        </form>
+
+        <div id="catalog-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- Вкладка 2: Конфігуратор ПК -->
+    <section id="tab-configurator" class="tab-panel">
+        <div class="panel-header">
+            <h2>Інтерактивний конфігуратор ПК</h2>
+            <button type="button" id="clear-build-btn" class="btn btn-secondary">Очистити збірку</button>
+        </div>
+
+        <div class="configurator-layout">
+            <div id="configurator-slots" class="slots-list"></div>
+
+            <aside class="compatibility-sidebar">
+                <div id="compatibility-box" class="card status-card">
+                    <h3>Перевірка сумісності</h3>
+                    <p class="muted">Оберіть комплектуючі для автоматичного аналізу.</p>
+                </div>
+
+                <div class="card save-build-card">
+                    <h3>Дії зі збіркою</h3>
+                    <button type="button" id="add-build-to-cart-btn" class="btn btn-primary btn-block">
+                        Додати всю збірку в кошик
+                    </button>
+                    <hr>
+                    <form id="save-build-form" class="stack-form">
+                        <label for="build-title">Назва конфігурації для збереження</label>
+                        <input type="text" id="build-title" required placeholder="Наприклад: Ігровий ПК AM5">
+                        <button type="submit" class="btn btn-success btn-block">Зберегти конфігурацію в БД</button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+
+        <div class="saved-builds-section">
+            <h3>Збережені конфігурації користувачів</h3>
+            <div id="saved-builds-list" class="saved-builds-grid"></div>
+        </div>
+    </section>
+
+    <!-- Вкладка 3: Кошик -->
+    <section id="tab-cart" class="tab-panel">
+        <div class="panel-header">
+            <h2>Кошик та оформлення замовлення</h2>
+        </div>
+
+        <div id="order-success-banner" class="alert alert-success hidden"></div>
+
+        <div class="cart-layout">
+            <div class="card">
+                <div id="cart-items-container"></div>
+                <div class="cart-summary">
+                    <span>Разом до сплати:</span>
+                    <strong id="cart-total">0.00 грн</strong>
+                </div>
+            </div>
+
+            <form id="checkout-form" class="card stack-form">
+                <h3>Дані отримувача</h3>
+                <label>ПІБ покупця
+                    <input type="text" name="customer_name" required placeholder="Шевченко Тарас Григорович">
+                </label>
+                <label>Контактний телефон
+                    <input type="tel" name="customer_phone" required placeholder="+380671112233">
+                </label>
+                <label>Електронна пошта
+                    <input type="email" name="customer_email" required placeholder="client@example.com">
+                </label>
+                <label>Адреса доставки
+                    <input type="text" name="delivery_address" required placeholder="м. Львів, вул. Дорошенка, 15">
+                </label>
+                <button type="submit" class="btn btn-primary btn-block">Оформити замовлення</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Вкладка 4: Кабінет менеджера -->
+    <section id="tab-manager" class="tab-panel">
+        <div class="panel-header">
+            <h2>Кабінет менеджера складу та продажів</h2>
+            <a href="/reports/stock-report.php" target="_blank" class="btn btn-secondary">
+                Друкована відомість залишків
+            </a>
+        </div>
+
+        <div id="manager-kpis" class="kpi-grid"></div>
+
+        <div class="card manager-block">
+            <h3>Додати нову комплектуючу до каталогу</h3>
+            <form id="add-component-form" class="admin-grid-form">
+                <label>Категорія
+                    <select name="category_id" id="admin-category-select" required></select>
+                </label>
+                <label>Артикул (SKU)
+                    <input type="text" name="sku" required placeholder="CPU-AMD-9600X">
+                </label>
+                <label>Бренд
+                    <input type="text" name="brand" required placeholder="AMD">
+                </label>
+                <label>Модель
+                    <input type="text" name="model" required placeholder="Ryzen 5 9600X">
+                </label>
+                <label>Ціна, грн
+                    <input type="number" name="price" min="0" step="0.01" required placeholder="10999">
+                </label>
+                <label>Залишок, шт.
+                    <input type="number" name="stock_qty" min="0" step="1" required placeholder="10">
+                </label>
+                <label>Сокет (для CPU/MB/Cooler)
+                    <input type="text" name="socket" placeholder="AM5 або LGA1700">
+                </label>
+                <label>Тип ОЗП (DDR4 / DDR5)
+                    <input type="text" name="ram_type" placeholder="DDR5">
+                </label>
+                <label>Форм-фактор
+                    <input type="text" name="form_factor" placeholder="ATX / Micro-ATX / M.2 2280">
+                </label>
+                <label>Енергоспоживання (TDP), Вт
+                    <input type="number" name="tdp_watts" min="0" value="0">
+                </label>
+                <label>Потужність БЖ, Вт (лише для БЖ)
+                    <input type="number" name="psu_wattage" min="1" placeholder="750">
+                </label>
+                <label>Довжина GPU / макс. GPU корпусу, мм
+                    <input type="number" name="length_mm" min="1" placeholder="300">
+                </label>
+                <label>Висота кулера / макс. кулер корпусу, мм
+                    <input type="number" name="height_mm" min="1" placeholder="155">
+                </label>
+                <label>Обсяг памʼяті / SSD, ГБ
+                    <input type="number" name="capacity_gb" min="1" placeholder="32">
+                </label>
+                <label class="full-span">Короткий опис характеристик
+                    <input type="text" name="description" placeholder="Основні технічні параметри...">
+                </label>
+                <div class="full-span">
+                    <button type="submit" class="btn btn-primary">Додати позицію в БД</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card manager-block">
+            <h3>Управління складськими залишками та цінами</h3>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Категорія</th>
+                        <th>Найменування</th>
+                        <th>Ціна, грн</th>
+                        <th>Залишок, шт.</th>
+                        <th>Дія</th>
+                    </tr>
+                    </thead>
+                    <tbody id="admin-stock-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card manager-block">
+            <h3>Журнал замовлень покупців</h3>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>№</th>
+                        <th>Дата</th>
+                        <th>Покупець і доставка</th>
+                        <th>Склад замовлення</th>
+                        <th>Сума</th>
+                        <th>Статус</th>
+                        <th>Бланк</th>
+                    </tr>
+                    </thead>
+                    <tbody id="admin-orders-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>
