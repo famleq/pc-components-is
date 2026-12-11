@@ -89,4 +89,58 @@ final class ComponentRepository
         $stmt->execute($ids);
         return $stmt->fetchAll();
     }
+
+    /** @param array<string, mixed> $data */
+    public function create(array $data): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO components (
+                category_id, sku, brand, model, price, stock_qty,
+                socket, ram_type, form_factor, tdp_watts,
+                psu_wattage, length_mm, height_mm, capacity_gb, description
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        $stmt->execute([
+            (int)$data['category_id'],
+            trim((string)$data['sku']),
+            trim((string)$data['brand']),
+            trim((string)$data['model']),
+            (float)$data['price'],
+            (int)$data['stock_qty'],
+            $this->nullableString($data['socket'] ?? null),
+            $this->nullableString($data['ram_type'] ?? null),
+            $this->nullableString($data['form_factor'] ?? null),
+            max(0, (int)($data['tdp_watts'] ?? 0)),
+            $this->nullablePositiveInt($data['psu_wattage'] ?? null),
+            $this->nullablePositiveInt($data['length_mm'] ?? null),
+            $this->nullablePositiveInt($data['height_mm'] ?? null),
+            $this->nullablePositiveInt($data['capacity_gb'] ?? null),
+            $this->nullableString($data['description'] ?? null),
+        ]);
+
+        return (int)$this->pdo->lastInsertId();
+    }
+
+    public function updateStockAndPrice(int $id, float $price, int $stockQty): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE components SET price = ?, stock_qty = ? WHERE id = ?');
+        $stmt->execute([$price, $stockQty, $id]);
+        return $stmt->rowCount() > 0;
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        $trimmed = trim((string)($value ?? ''));
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function nullablePositiveInt(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $intVal = (int)$value;
+        return $intVal > 0 ? $intVal : null;
+    }
 }

@@ -16,10 +16,13 @@ spl_autoload_register(static function (string $class): void {
 });
 
 use App\Compatibility\CompatibilityChecker;
+use App\Controllers\AdminController;
 use App\Controllers\BuildController;
 use App\Controllers\CatalogController;
+use App\Controllers\OrderController;
 use App\Repositories\BuildRepository;
 use App\Repositories\ComponentRepository;
+use App\Repositories\OrderRepository;
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -38,6 +41,7 @@ try {
     $pdo = getPdo();
     $componentRepo = new ComponentRepository($pdo);
     $buildRepo = new BuildRepository($pdo);
+    $orderRepo = new OrderRepository($pdo);
     $checker = new CompatibilityChecker();
 
     if ($path === '/api/health' && $method === 'GET') {
@@ -74,6 +78,37 @@ try {
         $payload = json_decode((string)file_get_contents('php://input'), true) ?: [];
         http_response_code(201);
         echo json_encode((new BuildController($componentRepo, $buildRepo, $checker))->store($payload), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($path === '/api/orders' && $method === 'GET') {
+        echo json_encode((new OrderController($orderRepo))->index(), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($path === '/api/orders' && $method === 'POST') {
+        $payload = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        http_response_code(201);
+        echo json_encode((new OrderController($orderRepo))->store($payload), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($path === '/api/admin/components' && $method === 'POST') {
+        $payload = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        http_response_code(201);
+        echo json_encode((new AdminController($componentRepo, $orderRepo))->addComponent($payload), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if (preg_match('#^/api/admin/components/(\d+)$#', $path, $matches) === 1 && in_array($method, ['PATCH', 'POST'], true)) {
+        $payload = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        echo json_encode((new AdminController($componentRepo, $orderRepo))->updateComponent((int)$matches[1], $payload), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if (preg_match('#^/api/admin/orders/(\d+)/status$#', $path, $matches) === 1 && in_array($method, ['PATCH', 'POST'], true)) {
+        $payload = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        echo json_encode((new AdminController($componentRepo, $orderRepo))->updateOrderStatus((int)$matches[1], $payload), JSON_UNESCAPED_UNICODE);
         exit;
     }
 
